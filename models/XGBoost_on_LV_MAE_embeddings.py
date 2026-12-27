@@ -19,6 +19,13 @@ from utils.formatstranslator import test2trainformat
 from utils.embeddings_utils import concat_temporal_embeddings_c_stride, concat_temporal_embeddings_c, make_clip_ids_from_fps, concat_temporal_embeddings
 from evaluation.eval_utils import eval_aggregated_test_set_th_on_val
 
+def make_clip_ids_per_class(y, fps=1000, chunk_ms=40, clip_seconds=20):
+    # Clips are counted separately for each class, so windows never mix classes.
+    # Supports complete clips or a single partial clip per class.
+    assert y.ndim == 1, "Labels must be one-dimensional"
+    assert np.all(y[1:] >= y[:-1]), "Chunks must be ordered by class"
+    counts = {int(c): int(np.sum(y == c)) for c in np.unique(y)}
+    return make_clip_ids_from_fps(counts, fps=fps, chunk_ms=chunk_ms, clip_seconds=clip_seconds)
 
 def train_and_run_classifier_mean(K, train_n=1000, val_n=500, clip_seconds=20, class_names_list=None,
           fps=1000, stride=1, chunk_ms=40, seed=9, cmap='Blues', show=True, data_suffix="n_40ms",
