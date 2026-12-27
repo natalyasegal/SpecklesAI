@@ -88,15 +88,16 @@ def train_and_eval_classifier_on_embeddings_agg(test_inp, train_n=250, val_n=250
   Temporal aggregation: concatenate k consecutive embeddings; K=1 keeps original behavior
   clip_ids built PER SPLIT from that split's own length, so each is length-aligned with its Z and never crosses clip/class boundaries.
   '''
-  mk = lambda Z: make_clip_ids_from_fps({0: len(Z)},fps=fps, chunk_ms=chunk_ms, clip_seconds=clip_seconds)
+  #mk = lambda Z: make_clip_ids_from_fps({0: len(Z)},fps=fps, chunk_ms=chunk_ms, clip_seconds=clip_seconds)
+  mk = lambda y: make_clip_ids_per_class(y, fps=fps, chunk_ms=chunk_ms, clip_seconds=clip_seconds)                                            
   if stride == 1:
-    Z_train_c, y_train_c = concat_temporal_embeddings_c(Z_train, y_train, mk(Z_train), K)
-    Z_val_c,   y_val_c   = concat_temporal_embeddings_c(Z_val,   y_val,   mk(Z_val),   K)
-    Z_test_c,  y_test_c  = concat_temporal_embeddings_c(Z_test,  y_test,  mk(Z_test),  K)
+    Z_train_c, y_train_c = concat_temporal_embeddings_c(Z_train, y_train, mk(y_train), K)
+    Z_val_c,   y_val_c   = concat_temporal_embeddings_c(Z_val,   y_val,   mk(y_val),   K)
+    Z_test_c,  y_test_c  = concat_temporal_embeddings_c(Z_test,  y_test,  mk(y_test),  K)
   elif stride == K:
-    Z_train_c,y_train_c=concat_temporal_embeddings_c_stride(Z_train,y_train,mk(Z_train),K,stride=K)
-    Z_val_c,  y_val_c  =concat_temporal_embeddings_c_stride(Z_val,  y_val,  mk(Z_val),K,stride=K)
-    Z_test_c, y_test_c =concat_temporal_embeddings_c_stride(Z_test, y_test, mk(Z_test),K,stride=K)
+    Z_train_c,y_train_c=concat_temporal_embeddings_c_stride(Z_train,y_train,mk(y_train),K,stride=K)
+    Z_val_c,  y_val_c  =concat_temporal_embeddings_c_stride(Z_val,  y_val,  mk(y_val),K,stride=K)
+    Z_test_c, y_test_c =concat_temporal_embeddings_c_stride(Z_test, y_test, mk(y_test),K,stride=K)
   else:
     assert False, "not implemented for this stride"
 
@@ -138,12 +139,13 @@ def train_and_eval_multiclass_classifier_on_embeddings_agg(inp_data, train_n=250
   Z_val, y_val  = extract_embeddings_wrapper_one(model, X_val, y_val)
   Z_test, y_test = extract_embeddings_wrapper_one(model, X_test, y_test)
 
-  mk = lambda Z: make_clip_ids_from_fps({0: len(Z)},fps=fps, chunk_ms=chunk_ms, clip_seconds=clip_seconds)
-
+  #mk = lambda Z: make_clip_ids_from_fps({0: len(Z)},fps=fps, chunk_ms=chunk_ms, clip_seconds=clip_seconds)
+  mk = lambda y: make_clip_ids_per_class(y, fps=fps, chunk_ms=chunk_ms, clip_seconds=clip_seconds)
+  
   # Temporal concat
-  Z_train_c,y_train_c=concat_temporal_embeddings_c_stride(Z_train,y_train,mk(Z_train),K,stride=stride)
-  Z_val_c,  y_val_c  =concat_temporal_embeddings_c_stride(Z_val,  y_val,  mk(Z_val),K,stride=stride)
-  Z_test_c, y_test_c =concat_temporal_embeddings_c_stride(Z_test, y_test, mk(Z_test),K,stride=stride)
+  Z_train_c,y_train_c=concat_temporal_embeddings_c_stride(Z_train,y_train,mk(y_train),K,stride=stride)
+  Z_val_c,  y_val_c  =concat_temporal_embeddings_c_stride(Z_val,  y_val,  mk(y_val),K,stride=stride)
+  Z_test_c, y_test_c =concat_temporal_embeddings_c_stride(Z_test, y_test, mk(y_test),K,stride=stride)
   print(f"After temporal concat (K={K}): train {Z_train_c.shape}, val {Z_val_c.shape}, test {Z_test_c.shape}")
 
   booster,val_auc,test_auc,val_acc,test_acc,proba_val,proba_test,ypt,ypv,cm = \
