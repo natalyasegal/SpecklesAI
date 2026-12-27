@@ -14,41 +14,55 @@ def concat_within_clips(x, y, K, clip_seconds=20, chunk_ms=40, fps=1000, stride=
 '''
 3D:
 '''
-def create_and_visualize_embeddings_3d(x, y, class_names=["class0", "class1"], K=1):
+def create_and_visualize_embeddings_3d(x, y, class_names=["class0", "class1"], K=1, clip_seconds=20, chunk_ms=40, fps=1000, stride=1):
   model, opt2, scaler2, start_ep = load_for_resume_and_infer(VideoMAE, "artifacts_lvmae_1/checkpoint.pt")
   x, y = extract_embeddings_wrapper_one(model, x, y)
-  x, y = concat_temporal_embeddings(x, y, K)
+  x, y = concat_within_clips(x, y, K, clip_seconds, chunk_ms, fps, stride)
   return visualize_embeddings_pca_3d(X=x, y=y, class_names=class_names)
   
-def create_and_visualize_embeddings_multiclass_3d(x, y, class_names=["class0", "class1"], K=1):
-  model, opt2, scaler2, start_ep = load_for_resume_and_infer(VideoMAE, "artifacts_lvmae_1/checkpoint.pt")
-  y = np.argmax(y, axis=1)
-  x, y = extract_embeddings_wrapper_one(model, x, y)
-  x, y = concat_temporal_embeddings(x, y, K)
-  return visualize_embeddings_pca_3d(X=x, y=y, class_names=class_names)
+def create_and_visualize_embeddings_multiclass_3d(x, y, class_names=None, K=1, clip_seconds=20, chunk_ms=40, fps=1000, stride=1):
+    model, opt2, scaler2, start_ep = load_for_resume_and_infer(VideoMAE, "artifacts_lvmae_1/checkpoint.pt")
+
+    if y.ndim == 2:
+        if y.shape[1] == 1:
+            y = y.squeeze(axis=1)
+        else:
+            y = np.argmax(y, axis=1)
+
+    x, y = extract_embeddings_wrapper_one(model, x, y)
+    x, y = concat_within_clips(x, y, K, clip_seconds, chunk_ms, fps, stride)
+
+    if class_names is None:
+        n_classes = len(np.unique(y))
+        class_names = [f"class{i}" for i in range(n_classes)]
+
+    return visualize_embeddings_pca_3d(X=x, y=y, class_names=class_names)
 
 '''
 2D:
 '''
-def create_and_visualize_embeddings_2d(x, y, class_names=["class0", "class1"], K=1):
+def create_and_visualize_embeddings_2d(x, y, class_names=["class0", "class1"], K=1, clip_seconds=20, chunk_ms=40, fps=1000, stride=1):
     model, opt2, scaler2, start_ep = load_for_resume_and_infer(
         VideoMAE, "artifacts_lvmae_1/checkpoint.pt"
     )
     x, y = extract_embeddings_wrapper_one(model, x, y)
-    x, y = concat_temporal_embeddings(x, y, K)
+    x, y = concat_within_clips(x, y, K, clip_seconds, chunk_ms, fps, stride)
     return visualize_embeddings_pca_2d(X=x, y=y, class_names=class_names)
 
 
-def create_and_visualize_embeddings_multiclass_2d(x, y, class_names=None, K=1):
+def create_and_visualize_embeddings_multiclass_2d(x, y, class_names=None, K=1, clip_seconds=20, chunk_ms=40, fps=1000, stride=1):
     model, opt2, scaler2, start_ep = load_for_resume_and_infer(
         VideoMAE, "artifacts_lvmae_1/checkpoint.pt"
     )
 
-    if y.ndim > 1:
-        y = np.argmax(y, axis=1)
+    if y.ndim == 2:
+        if y.shape[1] == 1:
+            y = y.squeeze(axis=1)
+        else:
+            y = np.argmax(y, axis=1)
 
     x, y = extract_embeddings_wrapper_one(model, x, y)
-    x, y = concat_temporal_embeddings(x, y, K)
+    x, y = concat_within_clips(x, y, K, clip_seconds, chunk_ms, fps, stride)
 
     if class_names is None:
         n_classes = len(np.unique(y))
