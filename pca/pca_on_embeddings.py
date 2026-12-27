@@ -3,8 +3,13 @@ import sys
 sys.path.append('/content/SpecklesAI')   # add package root to Python path
 
 from models.LvMAE_pt import VideoMAE, extract_embeddings_wrapper_one, load_for_resume_and_infer
-from utils.embeddings_utils import concat_temporal_embeddings # sliding window -> target size: N-k+1
+from utils.embeddings_utils import concat_temporal_embeddings_c_stride, make_clip_ids_from_fps # windows never cross clip boundaries
 from pca.pca import visualize_embeddings_pca_3d, visualize_embeddings_pca_2d
+ 
+def concat_within_clips(x, y, K, clip_seconds=20, chunk_ms=40, fps=1000, stride=1):
+  # same clip-aware windowing as in models/clustering__on_LV_MAE_embeddings.py
+  clip_ids = make_clip_ids_from_fps({0: len(x)}, fps=fps, chunk_ms=chunk_ms, clip_seconds=clip_seconds)
+  return concat_temporal_embeddings_c_stride(x, y, clip_ids, K, stride=stride)
 
 '''
 3D:
